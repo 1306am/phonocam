@@ -18,6 +18,11 @@
     focusSelect: $('focusSelect'), manualBadge: $('manualBadge'), manualNote: $('manualNote'),
     captureTab: $('captureTab'), syncTab: $('syncTab'), capturePanel: $('capturePanel'), syncPanel: $('syncPanel'),
     rpmSelect: $('rpmSelect'), customRpm: $('customRpm'), customRpmRow: $('customRpmRow'),
+    quickProfileSelect: $('quickProfileSelect'), quickSaveProfile: $('quickSaveProfile'),
+    profileName: $('profileName'), profileSelect: $('profileSelect'),
+    profileStatus: $('profileStatus'), saveProfile: $('saveProfile'),
+    loadProfile: $('loadProfile'), deleteProfile: $('deleteProfile'),
+    orientationSelect: $('orientationSelect'), hudOrientation: $('hudOrientation'),
     drawingCount: $('drawingCount'), minusDrawings: $('minusDrawings'), plusDrawings: $('plusDrawings'),
     stepSelect: $('stepSelect'), idealFps: $('idealFps'), syncExplain: $('syncExplain'),
     fpsSuggestion: $('fpsSuggestion'), useSyncFps: $('useSyncFps'), syncApplyFeedback: $('syncApplyFeedback'),
@@ -66,6 +71,10 @@
   let fitFrame=true, isoFineMode=true, manualFocusDistance=false, focusFineMode=true;
   let isoDebounceTimer=null,focusDebounceTimer=null,shutterDebounceTimer=null;
   let shutterSteps=[], presentationMode=false;
+  const profileStorageKey='phonocam-profiles-v1', lastSettingsKey='phonocam-last-settings-v1';
+  const orientationOptions=['auto','landscape','portrait'];
+  let profiles=[], activeProfileId='', orientationMode='auto';
+  let savingSuspended=false, autosaveTimer=null, applyingProfile=false;
   function saveFraming(){try{localStorage.setItem('phonocam-framing',JSON.stringify({fitFrame}));}catch(_){}}
   function loadFraming(){try{const p=JSON.parse(localStorage.getItem('phonocam-framing')||'null');if(p&&typeof p.fitFrame==='boolean')fitFrame=p.fitFrame;}catch(_){}}
   function applyFraming(){
@@ -92,6 +101,153 @@
     closeAdvanced();
     document.body.classList.remove('clip-open');
     setPresentation(true);
+  }
+
+  function setProfileStatus(message){els.profileStatus.textContent=message;}
+  function safeStore(key,value){
+    try{localStorage.setItem(key,JSON.stringify(value));return true;}
+    catch(_){setProfileStatus('No se pudieron guardar los ajustes en este navegador.');return false;}
+  }
+  function readStored(key,fallback){
+    try{const value=JSON.parse(localStorage.getItem(key)||'null');return value??fallback;}
+    catch(_){return fallback;}
+  }
+  function collectPreferences(){
+    const focusSetting=videoTrack?.getSettings?.()||{};
+    return {
+      fps:requestedFps(),rpm:els.rpmSelect.value,
+      customRpm:els.customRpm.value,drawings:Number(els.drawingCount.value),
+      step:Number(els.stepSelect.value),resolution:els.resolutionSelect.value,
+      quality:els.qualitySelect.value,fitFrame,
+      exposure:els.exposureSelect.value,iso:Number(els.isoRange.value),
+      focusMode:els.focusSelect.value,
+      focusDistance:Number.isFinite(focusSetting.focusDistance)?focusSetting.focusDistance:Number(els.focusDistanceRange.value),
+      focusFineMode,orientation:orientationMode
+    };
+  }
+  function saveLastSettings(){
+    if(savingSuspended)return;
+    safeStore(lastSettingsKey,collectPreferences());
+    if(activeProfileId)setProfileStatus('Ajustes actuales guardados automáticamente. Pulsa Guardar disco para actualizar ese perfil.');
+  }
+  function queueAutosave(){
+    if(savingSuspended)return;
+    clearTimeout(autosaveTimer);
+    autosaveTimer=setTimeout(saveLastSettings,250);
+  }
+  function validInput(value,list){return list.includes(value);}
+  function applyOrientation(mode){
+    orientationMode=validInput(mode,orientationOptions)?mode:'auto';
+    document.body.classList.toggle('viewer-landscape',orientationMode==='landscape');
+    document.body.classList.toggle('viewer-portrait',orientationMode==='portrait');
+    els.orientationSelect.value=orientationMode;
+    const names={auto:'AUTO',landscape:'HORIZONTAL',portrait:'VERTICAL'};
+    els.hudOrientation.textContent=orientationMode==='auto'?'↻':orientationMode==='landscape'?'▭':'▯';
+    els.hudOrientation.title='Orientación: '+names[orientationMode]+'. Toca para cambiar.';
+    els.hudOrientation.setAttribute('aria-label',els.hudOrientation.title);
+  }
+  function readProfiles(){
+    const stored=readStored(profileStorageKey,[]);
+    profiles=Array.isArray(stored)?stored.filter(p=>p&&typeof p.id==='string'&&typeof p.name==='string'&&p.data&&typeof p.data==='object').slice(0,80):[];
+    renderProfileOptions();
+  }
+  function renderProfileOptions(){
+    const selected=activeProfileId;
+    const options=profiles.map(p=>new Option(p.name,p.id));
+    els.quickProfileSelect.replaceChildren(new Option('Últimos ajustes',''),...options.map(p=>new Option(p.text,p.value)));
+    els.profileSelect.replaceChildren(new Option('Seleccionar disco',''),...options);
+    const found=profiles.some(p=>p.id===selected);
+    const value=found?selected:'';
+    els.quickProfileSelect.value=value;
+    els.profileSelect.value=value;
+  }
+  function findProfile(id){return profiles.find(p=>p.id===id);}
+  function saveNamedProfile(){
+    if(recorder?.state==='recording'){setProfileStatus('Detén la grabación antes de guardar un perfil.');return;}
+    const selected=findProfile(activeProfileId);
+    const name=(els.profileName.value||selected?.name||'').trim().slice(0,48);
+    if(!name){
+      setProfileStatus('Escribe un nombre en PERFILES POR DISCO para guardar.');
+      document.body.classList.add('advanced-open');
+      els.profileName.focus?.();
+      return;
+    }
+    const existing=selected||profiles.find(p=>p.name.toLocaleLowerCase()===name.toLocaleLowerCase());
+    const record={id:existing?.id||'disc-'+Date.now()+'-'+Math.floor(Math.random()*1000),name,data:collectPreferences()};
+    if(existing)profiles=profiles.map(p=>p.id===existing.id?record:p);
+    else profiles.push(record);
+    activeProfileId=record.id;
+    if(safeStore(profileStorageKey,profiles)){
+      renderProfileOptions();saveLastSettings();
+      setProfileStatus('Guardado: '+record.name+'. Los cambios siguientes requieren pulsar Guardar disco para actualizarlo.');
+    }
+  }
+  async function applyPreferences(data){
+    if(!data || typeof data!=='object'||recorder?.state==='recording')return false;
+    savingSuspended=true;
+    const allowedResolution=['1280x720','1920x1080','3840x2160'];
+    const allowedQuality=['8000000','20000000','40000000'];
+    const nextRpm=['33.3333333333','45','78','custom'].includes(String(data.rpm))?String(data.rpm):'45';
+    els.rpmSelect.value=nextRpm;
+    if(Number.isFinite(Number(data.customRpm))&&Number(data.customRpm)>0&&Number(data.customRpm)<=300)els.customRpm.value=String(data.customRpm);
+    if(Number.isInteger(Number(data.drawings))&&Number(data.drawings)>=2&&Number(data.drawings)<=200)els.drawingCount.value=String(data.drawings);
+    if([1,2,3,4].includes(Number(data.step)))els.stepSelect.value=String(data.step);
+    setRequestedFps(data.fps);
+    if(validInput(data.resolution,allowedResolution))els.resolutionSelect.value=data.resolution;
+    if(validInput(String(data.quality),allowedQuality))els.qualitySelect.value=String(data.quality);
+    fitFrame=data.fitFrame!==false;applyFraming();
+    focusFineMode=data.focusFineMode!==false;
+    applyOrientation(data.orientation);
+    updateSync();
+    let cameraMessage='Configuración cargada. Activa la cámara para aplicar FPS y parámetros físicos.';
+    if(videoTrack){
+      const result=await applyCaptureSettings();
+      cameraMessage=result.ok
+        ?'FPS solicitados y reportados coinciden ('+fpsLabel(result.reported)+').'
+        :'FPS no confirmados: cámara reporta '+(result.reported===null?'sin dato':fpsLabel(result.reported))+'.';
+      const availableModes=currentCapabilities.focusMode||[];
+      if(validInput(data.focusMode,availableModes)){
+        els.focusSelect.value=data.focusMode;
+        const verified=await applyManual({focusMode:data.focusMode},'focusMode',data.focusMode);
+        if(!verified)cameraMessage+=' Enfoque no confirmado.';
+      }
+      if(data.exposure && !els.exposureSelect.disabled && Array.from(els.exposureSelect.options).some(o=>o.value===String(data.exposure))){
+        els.exposureSelect.value=String(data.exposure);
+        await applyManual({exposureMode:'manual',exposureTime:10000/Number(data.exposure)},'exposureTime',10000/Number(data.exposure));
+      }
+      if(Number.isFinite(Number(data.iso))&&!els.isoRange.disabled){
+        const i=clamp(Number(data.iso),Number(els.isoRange.min),Number(els.isoRange.max));
+        els.isoRange.value=String(i);
+        await applyManual({exposureMode:'manual',iso:i},'iso',i);
+      }
+      if(Number.isFinite(Number(data.focusDistance))&&manualFocusDistance&&!els.focusDistanceRange.disabled){
+        const f=clamp(Number(data.focusDistance),Number(els.focusDistanceRange.min),Number(els.focusDistanceRange.max));
+        els.focusDistanceRange.value=String(f);
+        const verified=await applyManual({focusMode:'manual',focusDistance:f},'focusDistance',f);
+        if(!verified)cameraMessage+=' Distancia de enfoque no confirmada.';
+      }
+      renderHud();
+    }
+    savingSuspended=false;
+    saveLastSettings();
+    return cameraMessage;
+  }
+  async function loadNamedProfile(id){
+    const profile=findProfile(id);
+    if(!profile){setProfileStatus('Selecciona un perfil guardado.');return;}
+    if(recorder?.state==='recording'){setProfileStatus('Detén la grabación antes de cargar otro disco.');return;}
+    activeProfileId=id;
+    els.profileName.value=profile.name;
+    renderProfileOptions();
+    setProfileStatus('Cargando '+profile.name+'…');
+    try{
+      const message=await applyPreferences(profile.data);
+      setProfileStatus(profile.name+': '+message);
+      status(message,'online');
+    }catch(err){
+      savingSuspended=false;
+      setProfileStatus('No se pudo aplicar todo el perfil: '+(err.message||'error'));
+    }
   }
   function setStudioMode(enabled) {
     studioMode = enabled;
