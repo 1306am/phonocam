@@ -487,6 +487,10 @@
     els.hudAdvanced.disabled = recording;
     els.hudClip.hidden = !videoUrl || recording;
     els.hudSaveVideo.hidden = !videoUrl || recording;
+    [els.quickProfileSelect,els.quickSaveProfile,els.profileSelect,
+     els.saveProfile,els.loadProfile,els.deleteProfile].forEach(control=>{
+       control.disabled=recording||applyingProfile;
+     });
     els.quickApply.disabled = recording || syncApplying || !syncValid;
     updateHudMode();
   }
@@ -1055,6 +1059,48 @@
   });
   els.quickApply.addEventListener('click',applySyncRecommendation);
   els.useSyncFps.addEventListener('click',applySyncRecommendation);
+  els.quickProfileSelect.addEventListener('change',()=>{
+    if(els.quickProfileSelect.value)loadNamedProfile(els.quickProfileSelect.value);
+    else{
+      activeProfileId='';renderProfileOptions();
+      setProfileStatus('Usando últimos ajustes. Guarda un perfil nuevo para conservarlos por separado.');
+    }
+  });
+  els.quickSaveProfile.addEventListener('click',saveNamedProfile);
+  els.saveProfile.addEventListener('click',saveNamedProfile);
+  els.profileSelect.addEventListener('change',()=>{
+    const p=findProfile(els.profileSelect.value);
+    if(p)els.profileName.value=p.name;
+  });
+  els.loadProfile.addEventListener('click',()=>loadNamedProfile(els.profileSelect.value));
+  els.deleteProfile.addEventListener('click',()=>{
+    const id=els.profileSelect.value||activeProfileId;
+    const selected=findProfile(id);
+    if(!selected){setProfileStatus('Selecciona un perfil para eliminar.');return;}
+    profiles=profiles.filter(p=>p.id!==id);
+    if(activeProfileId===id)activeProfileId='';
+    if(safeStore(profileStorageKey,profiles)){
+      renderProfileOptions();
+      setProfileStatus('Eliminado: '+selected.name+'. Los ajustes actuales se conservan.');
+    }
+  });
+  const autoSaveControls=[
+    els.fpsSelect,els.fpsRange,els.hudFpsRange,els.rpmSelect,els.customRpm,
+    els.drawingCount,els.stepSelect,els.quickDrawings,els.quickStep,
+    els.resolutionSelect,els.qualitySelect,
+    els.exposureSelect,els.hudShutterRange,els.isoRange,els.hudIsoRange,
+    els.focusSelect,els.focusDistanceRange,els.hudFocusRange,els.hudFocusRangeToggle
+  ];
+  autoSaveControls.forEach(control=>{
+    control.addEventListener('change',queueAutosave);
+    // input for ongoing adjustments, debounce prevents excessive writes.
+    control.addEventListener('input',queueAutosave);
+  });
+  [els.quickRpm33,els.quickRpm45,els.quickRpm78,els.quickApply,
+   els.hudFpsMinus,els.hudFpsPlus,els.hudIsoMinus,els.hudIsoPlus,
+   els.hudFocusMinus,els.hudFocusPlus,els.hudShutterMinus,els.hudShutterPlus,
+   els.hudFocusAuto,els.hudFit,els.hudIsoRangeToggle
+  ].forEach(control=>control.addEventListener('click',queueAutosave));
 
   // Touch controls live in the preview, but use the canonical capture settings.
   const hudModes = [
@@ -1171,6 +1217,16 @@
   });
   els.hudRecord.addEventListener('click', toggleRecording);
   els.hudSwapCamera.addEventListener('click', switchCamera);
+  els.hudOrientation.addEventListener('click',()=>{
+    const order=['auto','landscape','portrait'];
+    applyOrientation(order[(order.indexOf(orientationMode)+1)%order.length]);
+    queueAutosave();
+    setProfileStatus('Orientación '+els.orientationSelect.options[els.orientationSelect.selectedIndex]?.text+'. El giro físico del teléfono depende del dispositivo.');
+  });
+  els.orientationSelect.addEventListener('change',()=>{
+    applyOrientation(els.orientationSelect.value);
+    queueAutosave();
+  });
   els.hudFit.addEventListener('click',()=>{
     fitFrame=!fitFrame;applyFraming();saveFraming();
     status(fitFrame?'FIT: encuadre completo.':'FILL: recorte solo de vista previa.','online');
@@ -1191,14 +1247,24 @@
   });
   els.closeClip.addEventListener('click', () => document.body.classList.remove('clip-open'));
   window.addEventListener('pagehide', () => {
-    clearTimeout(isoDebounceTimer);clearTimeout(focusDebounceTimer);clearTimeout(shutterDebounceTimer);
+    clearTimeout(isoDebounceTimer);clearTimeout(focusDebounceTimer);clearTimeout(shutterDebounceTimer);clearTimeout(autosaveTimer);
     if (recorder?.state === 'recording') { try { recorder.stop(); } catch (_) {} }
     cleanupStream();
   });
 
   loadSync();
   loadFraming();
-  updateSync();
+  readProfiles();
+  const remembered=readStored(lastSettingsKey,null);
+  if(remembered){
+    // Before activating the camera, restore UI preferences without issuing hardware requests.
+    applyPreferences(remembered).then(message=>{
+      if(message)setProfileStatus('Últimos ajustes recuperados.');
+    }).catch(()=>{savingSuspended=false;});
+  }else{
+    applyOrientation('auto');
+    updateSync();
+  }
   syncFpsControls();
   if (window.matchMedia('(max-width: 960px)').matches) setStudioMode(true);
   setCameraUI(false);
