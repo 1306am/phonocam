@@ -578,3 +578,61 @@ body.presentation-mode.fit-frame .camera-panel .viewfinder video#cameraPreview{
 @media(max-width:960px){
   body.studio-mode .hud-focus-adjust .focus-range-toggle{flex-basis:auto;min-width:49px}
 }
+
+
+/* PhonoCam v1.5 — named disc profiles + responsive TV/portrait viewer stage.
+   Orientation is a CSS layout preference, never browser fullscreen/rotation lock. */
+.disc-profiles{margin:12px 16px 6px;padding:12px;border:1px solid #697c5b;border-radius:10px;background:#1c2826}
+.profile-head{display:flex;gap:8px;justify-content:space-between;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}
+.profile-head strong{font-size:11px;letter-spacing:.7px;color:#d8f56a}
+.profile-head span{font-size:10px;line-height:1.4;color:#c4d3c6}
+.profile-controls{display:flex;gap:6px;align-items:center;margin:7px 0}
+.profile-controls input,.profile-controls select,.profile-orientation select{
+ min-width:0;min-height:37px;flex:1 1 auto;border:1px solid #607366;
+ border-radius:7px;background:#26343a;color:#fff;padding:7px 9px;font-size:12px
+}
+.profile-button{min-height:37px;flex:0 0 auto;padding:7px 10px;border:1px solid #b7d28c;
+ border-radius:7px;background:#d8f56a;color:#172218;font-size:11px;font-weight:850}
+.profile-button.subtle{background:#28343b;border-color:#69766a;color:#e3eee5}
+.profile-orientation{display:flex;align-items:center;gap:10px;margin-top:12px;justify-content:space-between}
+.profile-orientation label{font-size:10px;font-weight:800;color:#c3cfc8;line-height:1.4}
+.profile-orientation select{flex:0 1 160px}
+.profile-hint{color:#a7bab1;font-size:10px;line-height:1.5;margin:8px 0 0}
+.disc-profile-quick{display:flex;align-items:center;gap:5px;min-height:32px}
+.disc-profile-quick label{color:#c3d3c6;font-weight:850;font-size:10px;letter-spacing:.5px}
+.disc-profile-quick select{flex:1 1 0;min-width:0;height:31px;padding:5px 7px;border:1px solid #64786d;
+  background:#283740;color:#e7f0e7;border-radius:7px;font-size:11px}
+.disc-profile-quick button{flex:0 0 auto;min-height:31px;padding:5px 8px;border-radius:7px;
+ background:#283a30;color:#d8f56a;border:1px solid #7e996f;font-size:10px;font-weight:900}
+body.viewer-landscape:not(.studio-mode):not(.presentation-mode) .viewfinder{aspect-ratio:16/9;max-height:none}
+body.viewer-portrait:not(.studio-mode):not(.presentation-mode) .viewfinder{aspect-ratio:9/16;max-height:75vh}
+body.viewer-landscape .viewfinder video#cameraPreview,
+body.viewer-portrait .viewfinder video#cameraPreview{object-fit:contain}
+body.studio-mode.viewer-landscape:not(.presentation-mode) .viewfinder{
+  height:clamp(160px,49dvh,500px);max-height:49dvh;aspect-ratio:16/9
+}
+body.studio-mode.viewer-portrait:not(.presentation-mode) .viewfinder{
+  height:clamp(165px,50dvh,650px);max-height:50dvh;aspect-ratio:9/16
+}
+body.studio-mode .hud-orientation{font-size:21px!important}
+@media(max-width:540px){
+  .disc-profiles{margin:8px 9px 5px;padding:10px}
+  .profile-controls{flex-wrap:wrap}
+  .profile-controls input,.profile-controls select{flex-basis:calc(100% - 140px)}
+  .profile-button{padding:6px 8px;font-size:10px}
+  .disc-profile-quick{min-height:29px}
+  .disc-profile-quick button{padding:4px 6px}
+  body.studio-mode .hud-orientation{width:30px!important;flex:0 0 30px!important;font-size:16px!important}
+}
+/* In clean presentation, keep the preview staged to selected TV or portrait ratio
+   without changing video bytes or requiring native fullscreen. */
+body.presentation-mode.viewer-landscape .camera-panel .viewfinder video#cameraPreview{
+  position:absolute!important;inset:auto!important;left:50%!important;top:50%!important;
+  width:min(100vw, 177.7778dvh)!important;height:auto!important;aspect-ratio:16/9;
+  transform:translate(-50%,-50%);object-fit:contain!important;
+}
+body.presentation-mode.viewer-portrait .camera-panel .viewfinder video#cameraPreview{
+  position:absolute!important;inset:auto!important;left:50%!important;top:50%!important;
+  height:min(100dvh,177.7778vw)!important;width:auto!important;aspect-ratio:9/16;
+  transform:translate(-50%,-50%);object-fit:contain!important;
+}
