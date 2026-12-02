@@ -1,7 +1,7 @@
-// PhonoCam v1.5 - prefer current network assets, keep a fallback for offline use.
-const CACHE_NAME = 'phonocam-v15';
+// PhonoCam v1.6 - prefer current network assets, keep a fallback for offline use.
+const CACHE_NAME = 'phonocam-v16';
 const CORE_FILES = [
-  './', './index.html', './styles.css?v=1.5', './app.js?v=1.5',
+  './', './index.html', './styles.css?v=1.6', './app.js?v=1.6',
   './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'
 ];
 
