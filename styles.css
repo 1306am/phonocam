@@ -726,3 +726,73 @@ body.presentation-mode .landscape-controls-toggle{display:none!important}
   transform:none!important;object-fit:contain!important;
  }
 }
+
+
+/* PhonoCam v1.7 — genuinely minimal landscape projection: video + one tiny
+   unobtrusive menu trigger; expanded dock does not bring back the huge HUD. */
+body.studio-mode.viewer-landscape:not(.presentation-mode) .camera-hud:not([hidden]){
+  display:none!important;
+}
+body.studio-mode.viewer-landscape:not(.presentation-mode) .camera-panel>.panel-head,
+body.studio-mode.viewer-landscape:not(.presentation-mode) .camera-panel>.status-line{
+  display:none!important;
+}
+body.studio-mode.viewer-landscape:not(.presentation-mode) .camera-panel .viewfinder{
+  flex:1 1 0!important;min-height:0!important;
+}
+body.studio-mode.viewer-landscape:not(.presentation-mode) .viewfinder-top{
+  display:none!important;
+}
+body.studio-mode.viewer-landscape:not(.presentation-mode) .landscape-controls-toggle{
+  z-index:26!important;top:max(8px,env(safe-area-inset-top))!important;
+  right:max(8px,env(safe-area-inset-right))!important;
+  bottom:auto!important;
+  width:32px!important;height:32px!important;min-height:0!important;
+  padding:0!important;display:grid!important;place-items:center;
+  border-radius:9px!important;border:1px solid #a9c28266!important;
+  background:#0b1218a3!important;color:#d8f56a!important;
+  font-size:17px!important;opacity:.72;
+  box-shadow:none!important;
+}
+body.studio-mode.viewer-landscape:not(.presentation-mode) .landscape-controls-toggle[hidden]{
+  display:none!important;
+}
+body.studio-mode.viewer-landscape:not(.presentation-mode) .landscape-mini-dock:not([hidden]){
+  display:flex!important;
+}
+.landscape-mini-dock{
+  position:absolute;right:max(10px,env(safe-area-inset-right));
+  top:max(8px,env(safe-area-inset-top));z-index:27;
+  width:max-content;max-width:calc(100% - 20px);
+  align-items:center;gap:6px;padding:5px 6px 5px 9px;
+  background:#0a1119e8;border:1px solid #9ab07b8c;
+  color:#e5efe5;border-radius:10px;box-shadow:0 5px 22px #000b;
+  pointer-events:auto;
+}
+.landscape-dock-stats{white-space:nowrap;color:#d8f56a;font-size:11px;font-weight:800}
+.landscape-mini-dock button{
+  flex:0 0 auto;min-height:31px;padding:5px 9px;
+  border:1px solid #576b65;border-radius:7px;
+  background:#27343d;color:#f1f4ef;font-size:11px;font-weight:750;
+}
+.landscape-mini-dock .landscape-dock-record{border-color:#c55d67;color:#ff9299}
+.landscape-mini-dock .landscape-dock-hide{width:31px;padding:0;font-size:17px}
+body.presentation-mode .landscape-mini-dock,
+body.presentation-mode .landscape-controls-toggle{display:none!important}
+/* In true projection mode, restoration is a small semi-transparent icon, not
+   a large dark rectangle with an explanatory label over the live disc. */
+body.presentation-mode .presentation-exit:not([hidden]){
+  display:grid!important;place-items:center!important;
+  width:33px!important;height:33px!important;min-width:0!important;
+  min-height:0!important;padding:0!important;
+  top:max(8px,env(safe-area-inset-top))!important;
+  right:max(8px,env(safe-area-inset-right))!important;
+  border-radius:9px!important;background:#0b1218a3!important;
+  color:#d8f56a!important;border:1px solid #a9c28266!important;
+  opacity:.6!important;font-size:17px!important;box-shadow:none!important;
+}
+@media(max-width:540px){
+  .landscape-mini-dock{gap:4px;padding:4px 5px}
+  .landscape-dock-stats{font-size:10px}
+  .landscape-mini-dock button{min-height:30px;padding:4px 7px;font-size:10px}
+}
