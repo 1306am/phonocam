@@ -636,3 +636,93 @@ body.presentation-mode.viewer-portrait .camera-panel .viewfinder video#cameraPre
   height:min(100dvh,177.7778vw)!important;width:auto!important;aspect-ratio:9/16;
   transform:translate(-50%,-50%);object-fit:contain!important;
 }
+
+
+/* PhonoCam v1.6 – software-rotated stage + compact landscape controls.
+   CSS rotation is independent of device rotation; OS mirroring aspect remains OS-owned. */
+.landscape-controls-toggle{
+ position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));
+ z-index:26;min-height:39px;padding:8px 13px;
+ border:1px solid #d8f56a;border-radius:10px;
+ background:#142028ef;color:#d8f56a;font-size:12px;font-weight:850;
+ box-shadow:0 4px 16px #000a;touch-action:manipulation;
+}
+body.studio-mode.viewer-landscape:not(.presentation-mode):not(.landscape-controls-expanded) .camera-hud:not([hidden]){
+ display:none!important;
+}
+body.studio-mode.viewer-landscape:not(.presentation-mode).landscape-controls-expanded .landscape-controls-toggle{
+ z-index:30;bottom:auto;top:12px;right:10px;
+}
+body.studio-mode.viewer-landscape:not(.presentation-mode) .camera-panel .viewfinder{
+ flex:1 1 auto!important;max-height:none!important;height:auto!important;
+ aspect-ratio:auto!important;
+}
+body.studio-mode.viewer-landscape:not(.presentation-mode) .viewfinder-top{
+ top:8px;left:10px;right:70px;
+}
+body.studio-mode.viewer-landscape:not(.presentation-mode) .live-stats{
+ padding:4px 7px;font-size:9px;
+}
+body.studio-mode.viewer-landscape:not(.presentation-mode) .camera-panel>.panel-head{
+ height:27px;min-height:27px;
+}
+body.studio-mode.viewer-landscape:not(.presentation-mode) .camera-panel .status-line{
+ max-height:25px;min-height:25px;padding:3px 10px;
+}
+body.presentation-mode .landscape-controls-toggle{display:none!important}
+/* On a physically portrait viewport, rotate the app itself and swap stage dimensions.
+   Applies only in studio mode; normal desktop UI stays unchanged. */
+@media (orientation:portrait) and (max-width:960px){
+ body.studio-mode.viewer-landscape:not(.presentation-mode) .shell{
+  position:fixed!important;
+  left:50%!important;top:50%!important;
+  width:100dvh!important;height:100vw!important;
+  min-width:0!important;max-width:none!important;min-height:0!important;
+  margin:0!important;padding:0!important;
+  transform:translate(-50%,-50%) rotate(90deg)!important;
+  transform-origin:center center;
+  display:flex!important;flex-direction:column!important;overflow:hidden!important;
+ }
+ body.studio-mode.viewer-landscape:not(.presentation-mode) .topbar{
+  height:27px;min-height:27px;
+ }
+ body.studio-mode.viewer-landscape:not(.presentation-mode) main{
+  flex:1!important;min-height:0!important;width:100%!important;
+ }
+ body.studio-mode.viewer-landscape:not(.presentation-mode) .workspace{
+  height:100%!important;flex:1!important;min-height:0!important;width:100%!important;
+ }
+ body.studio-mode.viewer-landscape:not(.presentation-mode) .camera-panel{
+  flex:1 1 0!important;width:100%!important;min-height:0!important;
+ }
+}
+@media (orientation:landscape) and (max-width:960px){
+ body.studio-mode.viewer-portrait:not(.presentation-mode) .shell{
+  position:fixed!important;left:50%!important;top:50%!important;
+  width:100dvh!important;height:100vw!important;max-width:none!important;
+  margin:0!important;padding:0!important;
+  transform:translate(-50%,-50%) rotate(-90deg)!important;
+  transform-origin:center center;display:flex!important;flex-direction:column!important;
+  overflow:hidden!important;
+ }
+ body.studio-mode.viewer-portrait:not(.presentation-mode) main,
+ body.studio-mode.viewer-portrait:not(.presentation-mode) .workspace,
+ body.studio-mode.viewer-portrait:not(.presentation-mode) .camera-panel{
+  flex:1 1 0!important;min-height:0!important;
+ }
+}
+/* TV view in presentation mode uses regular UI-free camera feed; if in portrait
+   physically, rotate the complete stage to match landscape content. */
+@media (orientation:portrait) and (max-width:960px){
+ body.presentation-mode.viewer-landscape .viewfinder{
+  position:fixed!important;left:50%!important;top:50%!important;
+  width:100dvh!important;height:100vw!important;
+  transform:translate(-50%,-50%) rotate(90deg)!important;
+  transform-origin:center center;border-radius:0!important;
+ }
+ body.presentation-mode.viewer-landscape .camera-panel .viewfinder video#cameraPreview{
+  width:100%!important;height:100%!important;aspect-ratio:auto!important;
+  left:0!important;top:0!important;inset:0!important;
+  transform:none!important;object-fit:contain!important;
+ }
+}
