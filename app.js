@@ -172,7 +172,8 @@
       els.profileName.focus?.();
       return;
     }
-    const existing=selected||profiles.find(p=>p.name.toLocaleLowerCase()===name.toLocaleLowerCase());
+    // Changing the name creates a NEW disc instead of overwriting the active profile.
+    const existing=profiles.find(p=>p.name.toLocaleLowerCase()===name.toLocaleLowerCase());
     const record={id:existing?.id||'disc-'+Date.now()+'-'+Math.floor(Math.random()*1000),name,data:collectPreferences()};
     if(existing)profiles=profiles.map(p=>p.id===existing.id?record:p);
     else profiles.push(record);
@@ -185,6 +186,8 @@
   async function applyPreferences(data){
     if(!data || typeof data!=='object'||recorder?.state==='recording')return false;
     savingSuspended=true;
+    applyingProfile=true;
+    renderHud();
     const allowedResolution=['1280x720','1920x1080','3840x2160'];
     const allowedQuality=['8000000','20000000','40000000'];
     const nextRpm=['33.3333333333','45','78','custom'].includes(String(data.rpm))?String(data.rpm):'45';
@@ -229,7 +232,9 @@
       renderHud();
     }
     savingSuspended=false;
+    applyingProfile=false;
     saveLastSettings();
+    renderHud();
     return cameraMessage;
   }
   async function loadNamedProfile(id){
@@ -245,7 +250,7 @@
       setProfileStatus(profile.name+': '+message);
       status(message,'online');
     }catch(err){
-      savingSuspended=false;
+      savingSuspended=false;applyingProfile=false;renderHud();
       setProfileStatus('No se pudo aplicar todo el perfil: '+(err.message||'error'));
     }
   }
@@ -1247,7 +1252,8 @@
   });
   els.closeClip.addEventListener('click', () => document.body.classList.remove('clip-open'));
   window.addEventListener('pagehide', () => {
-    clearTimeout(isoDebounceTimer);clearTimeout(focusDebounceTimer);clearTimeout(shutterDebounceTimer);clearTimeout(autosaveTimer);
+    clearTimeout(isoDebounceTimer);clearTimeout(focusDebounceTimer);clearTimeout(shutterDebounceTimer);
+    clearTimeout(autosaveTimer);saveLastSettings();
     if (recorder?.state === 'recording') { try { recorder.stop(); } catch (_) {} }
     cleanupStream();
   });
