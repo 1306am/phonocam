@@ -128,11 +128,11 @@
   function saveLastSettings(){
     if(savingSuspended)return;
     safeStore(lastSettingsKey,collectPreferences());
-    if(activeProfileId)setProfileStatus('Ajustes actuales guardados automáticamente. Pulsa Guardar disco para actualizar ese perfil.');
   }
   function queueAutosave(){
     if(savingSuspended)return;
     clearTimeout(autosaveTimer);
+    if(activeProfileId)setProfileStatus('Cambio temporal guardado. Pulsa Guardar disco para actualizar el perfil.');
     autosaveTimer=setTimeout(saveLastSettings,250);
   }
   function validInput(value,list){return list.includes(value);}
@@ -248,7 +248,7 @@
     try{
       const message=await applyPreferences(profile.data);
       setProfileStatus(profile.name+': '+message);
-      status(message,'online');
+      status(message,message.includes('no confirmados')?'error':'online');
     }catch(err){
       savingSuspended=false;applyingProfile=false;renderHud();
       setProfileStatus('No se pudo aplicar todo el perfil: '+(err.message||'error'));
