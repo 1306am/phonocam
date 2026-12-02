@@ -7,7 +7,7 @@
   <meta name="description" content="PhonoCam: cámara experimental y calculadora de sincronización para phonotropes." />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="./styles.css?v=1.4" />
+  <link rel="stylesheet" href="./styles.css?v=1.5" />
   <title>PhonoCam — Capture motion</title>
 </head>
 <body>
@@ -16,7 +16,7 @@
       <a class="brand" href="./" aria-label="PhonoCam, inicio">
         <span class="brand-icon" aria-hidden="true">◉</span>
         <span>PHONO<span class="brand-accent">CAM</span></span>
-        <span class="brand-version">v1.4</span>
+        <span class="brand-version">v1.5</span>
       </a>
       <span class="topbar-right"><span class="version">FIELD LAB</span><span class="top-dot"></span></span>
     </header>
@@ -51,6 +51,11 @@
             <!-- Los controles se dibujan SOBRE el video; no forman parte de la grabación. -->
             <div class="camera-hud" id="cameraHud" hidden aria-label="Controles de cámara en vivo">
               <div class="sync-quick" id="syncQuick">
+                <div class="disc-profile-quick">
+                  <label for="quickProfileSelect">DISCO</label>
+                  <select id="quickProfileSelect" aria-label="Cargar configuración de un disco"><option value="">Últimos ajustes</option></select>
+                  <button type="button" id="quickSaveProfile" title="Guardar configuración del disco">GUARDAR</button>
+                </div>
                 <div class="sync-quick-speed" role="group" aria-label="Velocidad de tornamesa">
                   <span class="sync-quick-title">RPM</span>
                   <button type="button" class="sync-rpm" data-rpm="33.3333333333" id="quickRpm33">33⅓</button>
@@ -107,6 +112,7 @@
               <div class="hud-actions">
                 <button type="button" class="hud-tool hud-present" id="hudPresent" aria-label="Ocultar controles de cámara" title="Ocultar controles y ver la cámara limpia">OCULTAR</button>
                 <button type="button" class="hud-tool" id="hudSwapCamera" aria-label="Cambiar cámara" title="Cambiar cámara">⇄</button>
+                <button type="button" class="hud-tool hud-orientation" id="hudOrientation" aria-label="Cambiar orientación del visor" title="Orientación: Auto / Horizontal / Vertical">↻</button>
                 <button type="button" class="hud-tool hud-fit" id="hudFit" aria-label="Cambiar vista FIT o FILL" title="Alternar FIT/FILL">FIT</button>
                 <button type="button" class="hud-record" id="hudRecord" aria-label="Iniciar grabación"><span></span></button>
                 <button type="button" class="hud-tool hud-clip-tool" id="hudClip" hidden aria-label="Ver y guardar último video" title="Ver y guardar último video">↓ VIDEO</button>
@@ -131,7 +137,26 @@
 
         <aside class="settings-panel">
           <div class="panel-head"><span class="panel-title"><span class="panel-icon">☷</span> CONTROLES</span><div class="panel-head-actions"><span class="mini-tag" id="studioStatus">PHONOTROPE MODE</span><button type="button" class="sheet-close" id="closeAdvanced" aria-label="Cerrar ajustes avanzados">×</button></div></div>
-          <div class="tabs" role="tablist" aria-label="Paneles de configuración"><button class="tab active" id="captureTab" role="tab" aria-selected="true" aria-controls="capturePanel">01 / CAPTURA</button><button class="tab" id="syncTab" role="tab" aria-selected="false" aria-controls="syncPanel">02 / SYNC</button></div>
+          <section class="disc-profiles" aria-label="Perfiles por disco">
+             <div class="profile-head"><strong>PERFILES POR DISCO</strong><span id="profileStatus" aria-live="polite">Tus últimos ajustes se guardan automáticamente.</span></div>
+             <div class="profile-controls">
+               <input id="profileName" type="text" maxlength="48" placeholder="Nombre del disco (ej. 78 RPM azul)" aria-label="Nombre del disco" />
+               <button type="button" id="saveProfile" class="profile-button">Guardar disco</button>
+             </div>
+             <div class="profile-controls">
+               <select id="profileSelect" aria-label="Perfil guardado"><option value="">Selecciona un disco</option></select>
+               <button type="button" id="loadProfile" class="profile-button">Cargar</button>
+               <button type="button" id="deleteProfile" class="profile-button subtle">Eliminar</button>
+             </div>
+             <div class="profile-orientation">
+               <label for="orientationSelect">ORIENTACIÓN DEL VISOR</label>
+               <select id="orientationSelect" aria-label="Orientación de PhonoCam">
+                 <option value="auto">Auto</option><option value="landscape">Horizontal · TV</option><option value="portrait">Vertical</option>
+               </select>
+             </div>
+             <p class="profile-hint">Horizontal y vertical cambian el diseño del visor y la interfaz; no obligan a girar el teléfono ni modifican la orientación del archivo grabado. Para TV, gira también físicamente el teléfono a horizontal.</p>
+           </section>
+           <div class="tabs" role="tablist" aria-label="Paneles de configuración"><button class="tab active" id="captureTab" role="tab" aria-selected="true" aria-controls="capturePanel">01 / CAPTURA</button><button class="tab" id="syncTab" role="tab" aria-selected="false" aria-controls="syncPanel">02 / SYNC</button></div>
 
           <div class="tab-panel" id="capturePanel" role="tabpanel" aria-labelledby="captureTab">
             <div class="quick-fps-control">
@@ -168,6 +193,6 @@
       <footer><span>PHONOCAM / OPEN EXPERIMENTAL TOOLS</span><span>CAPTURE IS LOCAL. KEEP MOVING.</span></footer>
     </main>
   </div>
-  <script src="./app.js?v=1.4" defer></script>
+  <script src="./app.js?v=1.5" defer></script>
 </body>
 </html>
