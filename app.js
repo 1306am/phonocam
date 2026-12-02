@@ -223,7 +223,7 @@
         els.isoRange.value=String(i);
         await applyManual({exposureMode:'manual',iso:i},'iso',i);
       }
-      if(Number.isFinite(Number(data.focusDistance))&&manualFocusDistance&&!els.focusDistanceRange.disabled){
+      if(data.focusMode==='manual'&&Number.isFinite(Number(data.focusDistance))&&manualFocusDistance&&!els.focusDistanceRange.disabled){
         const f=clamp(Number(data.focusDistance),Number(els.focusDistanceRange.min),Number(els.focusDistanceRange.max));
         els.focusDistanceRange.value=String(f);
         const verified=await applyManual({focusMode:'manual',focusDistance:f},'focusDistance',f);
@@ -725,7 +725,13 @@
       setCameraUI(true);
       updateActualSettings();
       setupManualControls();
-      status('Cámara activa. Revisa los FPS efectivos en el monitor.', 'online');
+      const saved=readStored(lastSettingsKey,null);
+      if(saved){
+        const message=await applyPreferences(saved);
+        status('Cámara activa. '+message,message.includes('no confirmados')?'error':'online');
+      }else{
+        status('Cámara activa. Revisa los FPS efectivos en el monitor.','online');
+      }
       return true;
     } catch (err) {
       cleanupStream();
