@@ -23,6 +23,8 @@
     profileStatus: $('profileStatus'), saveProfile: $('saveProfile'),
     loadProfile: $('loadProfile'), deleteProfile: $('deleteProfile'),
     orientationSelect: $('orientationSelect'), hudOrientation: $('hudOrientation'), landscapeControlsToggle: $('landscapeControlsToggle'),
+    landscapeMiniDock: $('landscapeMiniDock'), landscapeDockStats: $('landscapeDockStats'),
+    landscapeRecord: $('landscapeRecord'), landscapeSettings: $('landscapeSettings'), landscapeHideDock: $('landscapeHideDock'),
     drawingCount: $('drawingCount'), minusDrawings: $('minusDrawings'), plusDrawings: $('plusDrawings'),
     stepSelect: $('stepSelect'), idealFps: $('idealFps'), syncExplain: $('syncExplain'),
     fpsSuggestion: $('fpsSuggestion'), useSyncFps: $('useSyncFps'), syncApplyFeedback: $('syncApplyFeedback'),
@@ -60,6 +62,7 @@
     els.fpsRangeValue.textContent=fpsLabel(fps)+' FPS';
     els.hudFpsLabel.textContent=fpsLabel(fps);
     els.hudValue.textContent=fpsLabel(fps)+' FPS';
+    if(els.landscapeDockStats)els.landscapeDockStats.textContent=fpsLabel(fps)+' FPS';
     return fps;
   }
   function selectedQuality(){
@@ -139,11 +142,19 @@
   }
   function validInput(value,list){return list.includes(value);}
   function syncLandscapeControls(){
-    const compact=orientationMode==='landscape' && studioMode && !presentationMode;
-    els.landscapeControlsToggle.hidden=!compact;
-    els.landscapeControlsToggle.textContent=landscapeControlsExpanded?'✕ Cerrar ajustes':'☷ Ajustes';
+    const compact=orientationMode==='landscape' && studioMode && !presentationMode && !!stream;
+    els.landscapeControlsToggle.hidden=!compact || landscapeControlsExpanded;
+    els.landscapeMiniDock.hidden=!compact || !landscapeControlsExpanded;
+    els.landscapeControlsToggle.textContent='☷';
     els.landscapeControlsToggle.setAttribute('aria-pressed',String(landscapeControlsExpanded));
-    document.body.classList.toggle('landscape-controls-expanded',compact&&landscapeControlsExpanded);
+    document.body.classList.toggle('landscape-controls-expanded',compact && landscapeControlsExpanded);
+    const recording=recorder?.state==='recording';
+    const rpm=els.rpmSelect.value==='custom'?els.customRpm.value:els.rpmSelect.value;
+    const rpmLabel=Number(rpm)===33.3333333333?'33⅓':String(Number(rpm)||'—');
+    els.landscapeDockStats.textContent=fpsLabel(requestedFps())+' FPS · '+rpmLabel+' RPM';
+    els.landscapeRecord.disabled=!stream || els.recordButton.disabled;
+    els.landscapeRecord.textContent=recording?'■ STOP':'● REC';
+    els.landscapeRecord.setAttribute('aria-label',recording?'Detener grabación':'Iniciar grabación');
   }
   function applyOrientation(mode){
     orientationMode=validInput(mode,orientationOptions)?mode:'auto';
@@ -504,6 +515,7 @@
     els.hudAdvanced.disabled = recording;
     els.hudClip.hidden = !videoUrl || recording;
     els.hudSaveVideo.hidden = !videoUrl || recording;
+    syncLandscapeControls();
     [els.quickProfileSelect,els.quickSaveProfile,els.profileSelect,
      els.saveProfile,els.loadProfile,els.deleteProfile].forEach(control=>{
        control.disabled=recording||applyingProfile;
@@ -592,6 +604,7 @@
     els.stopCamera.disabled = !enabled;
     els.switchCamera.disabled = !enabled;
     els.cameraState.classList.toggle('online', enabled);
+    syncLandscapeControls();
     els.cameraState.innerHTML = enabled
       ? '<span class="pill-dot"></span> CÁMARA ACTIVA'
       : '<span class="pill-dot"></span> CÁMARA APAGADA';
@@ -941,6 +954,7 @@
       ? fpsLabel(syncRecommendation)+' FPS'
       : '— FPS';
     els.quickApply.disabled=!syncValid||syncApplying||recorder?.state==='recording';
+    if(els.landscapeDockStats)els.landscapeDockStats.textContent=fpsLabel(requestedFps())+' FPS · '+(Number(els.rpmSelect.value)===33.3333333333?'33⅓':els.rpmSelect.value==='custom'?els.customRpm.value:els.rpmSelect.value)+' RPM';
   }
 
   function updateSync() {
@@ -1241,9 +1255,19 @@
   els.hudRecord.addEventListener('click', toggleRecording);
   els.hudSwapCamera.addEventListener('click', switchCamera);
   els.landscapeControlsToggle.addEventListener('click',()=>{
-    landscapeControlsExpanded=!landscapeControlsExpanded;
+    landscapeControlsExpanded=true;
     syncLandscapeControls();
   });
+  els.landscapeHideDock.addEventListener('click',()=>{
+    landscapeControlsExpanded=false;
+    syncLandscapeControls();
+  });
+  els.landscapeSettings.addEventListener('click',()=>{
+    landscapeControlsExpanded=false;
+    syncLandscapeControls();
+    toggleAdvanced();
+  });
+  els.landscapeRecord.addEventListener('click',toggleRecording);
   els.hudOrientation.addEventListener('click',()=>{
     const order=['auto','landscape','portrait'];
     applyOrientation(order[(order.indexOf(orientationMode)+1)%order.length]);
