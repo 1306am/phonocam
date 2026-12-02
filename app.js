@@ -120,7 +120,8 @@
       step:Number(els.stepSelect.value),resolution:els.resolutionSelect.value,
       quality:els.qualitySelect.value,fitFrame,
       exposure:els.exposureSelect.value,iso:Number(els.isoRange.value),
-      focusMode:els.focusSelect.value,
+      focusMode:['manual','continuous','single-shot'].includes(focusSetting.focusMode)
+        ?focusSetting.focusMode:els.focusSelect.value,
       focusDistance:Number.isFinite(focusSetting.focusDistance)?focusSetting.focusDistance:Number(els.focusDistanceRange.value),
       focusFineMode,orientation:orientationMode
     };
