@@ -22,7 +22,7 @@
     profileName: $('profileName'), profileSelect: $('profileSelect'),
     profileStatus: $('profileStatus'), saveProfile: $('saveProfile'),
     loadProfile: $('loadProfile'), deleteProfile: $('deleteProfile'),
-    orientationSelect: $('orientationSelect'), hudOrientation: $('hudOrientation'),
+    orientationSelect: $('orientationSelect'), hudOrientation: $('hudOrientation'), landscapeControlsToggle: $('landscapeControlsToggle'),
     drawingCount: $('drawingCount'), minusDrawings: $('minusDrawings'), plusDrawings: $('plusDrawings'),
     stepSelect: $('stepSelect'), idealFps: $('idealFps'), syncExplain: $('syncExplain'),
     fpsSuggestion: $('fpsSuggestion'), useSyncFps: $('useSyncFps'), syncApplyFeedback: $('syncApplyFeedback'),
@@ -73,7 +73,7 @@
   let shutterSteps=[], presentationMode=false;
   const profileStorageKey='phonocam-profiles-v1', lastSettingsKey='phonocam-last-settings-v1';
   const orientationOptions=['auto','landscape','portrait'];
-  let profiles=[], activeProfileId='', orientationMode='auto';
+  let profiles=[], activeProfileId='', orientationMode='auto', landscapeControlsExpanded=false;
   let savingSuspended=false, autosaveTimer=null, applyingProfile=false;
   function saveFraming(){try{localStorage.setItem('phonocam-framing',JSON.stringify({fitFrame}));}catch(_){}}
   function loadFraming(){try{const p=JSON.parse(localStorage.getItem('phonocam-framing')||'null');if(p&&typeof p.fitFrame==='boolean')fitFrame=p.fitFrame;}catch(_){}}
@@ -89,6 +89,7 @@
   function setPresentation(active){
     presentationMode=active;
     document.body.classList.toggle('presentation-mode',active);
+    syncLandscapeControls();
     els.exitPresentation.hidden=!active;
     els.exitPresentation.classList.toggle('is-visible',active);
     els.exitPresentation.setAttribute('aria-label', active ? 'Mostrar controles de cámara' : 'Controles visibles');
@@ -137,8 +138,16 @@
     autosaveTimer=setTimeout(saveLastSettings,250);
   }
   function validInput(value,list){return list.includes(value);}
+  function syncLandscapeControls(){
+    const compact=orientationMode==='landscape' && studioMode && !presentationMode;
+    els.landscapeControlsToggle.hidden=!compact;
+    els.landscapeControlsToggle.textContent=landscapeControlsExpanded?'✕ Cerrar ajustes':'☷ Ajustes';
+    els.landscapeControlsToggle.setAttribute('aria-pressed',String(landscapeControlsExpanded));
+    document.body.classList.toggle('landscape-controls-expanded',compact&&landscapeControlsExpanded);
+  }
   function applyOrientation(mode){
     orientationMode=validInput(mode,orientationOptions)?mode:'auto';
+    landscapeControlsExpanded=false;
     document.body.classList.toggle('viewer-landscape',orientationMode==='landscape');
     document.body.classList.toggle('viewer-portrait',orientationMode==='portrait');
     els.orientationSelect.value=orientationMode;
@@ -146,6 +155,7 @@
     els.hudOrientation.textContent=orientationMode==='auto'?'↻':orientationMode==='landscape'?'▭':'▯';
     els.hudOrientation.title='Orientación: '+names[orientationMode]+'. Toca para cambiar.';
     els.hudOrientation.setAttribute('aria-label',els.hudOrientation.title);
+    syncLandscapeControls();
   }
   function readProfiles(){
     const stored=readStored(profileStorageKey,[]);
@@ -258,6 +268,7 @@
   function setStudioMode(enabled) {
     studioMode = enabled;
     document.body.classList.toggle('studio-mode', enabled);
+    syncLandscapeControls();
     if (!enabled) {
       document.body.classList.remove('advanced-open', 'clip-open');
       els.hudAdvanced?.setAttribute('aria-expanded', 'false');
@@ -1229,6 +1240,10 @@
   });
   els.hudRecord.addEventListener('click', toggleRecording);
   els.hudSwapCamera.addEventListener('click', switchCamera);
+  els.landscapeControlsToggle.addEventListener('click',()=>{
+    landscapeControlsExpanded=!landscapeControlsExpanded;
+    syncLandscapeControls();
+  });
   els.hudOrientation.addEventListener('click',()=>{
     const order=['auto','landscape','portrait'];
     applyOrientation(order[(order.indexOf(orientationMode)+1)%order.length]);
